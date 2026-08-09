@@ -1,0 +1,6 @@
+{
+  "log_dir": "/var/log/token-usage",
+  "archive_dir": "/var/log/token-usage-archive",
+  "pattern": "usage-*.log",
+  "retention_months": 6
+}
