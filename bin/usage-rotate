@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
+# shellcheck source=../lib/config.sh
+source "${ROOT_DIR}/lib/config.sh"
+# shellcheck source=../lib/rotate.sh
+source "${ROOT_DIR}/lib/rotate.sh"
+
+usage() {
+  cat <<'USAGE'
+usage: usage-rotate [--config PATH] [--month YYYY-MM] [--dry-run]
+
+Archive token usage logs for one month and truncate the source files.
+USAGE
+}
+
+config_path="${ROOT_DIR}/config/usage-rotate.json"
+month="$(date -u +%Y-%m)"
+dry_run=0
+
+while (($# > 0)); do
+  case "$1" in
+    --config)
+      [[ $# -ge 2 ]] || { printf 'missing value for --config\n' >&2; exit 2; }
+      config_path="$2"
+      shift 2
+      ;;
+    --month)
+      [[ $# -ge 2 ]] || { printf 'missing value for --month\n' >&2; exit 2; }
+      month="$2"
+      shift 2
+      ;;
+    --dry-run)
+      dry_run=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'unknown argument: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ ! "$month" =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]]; then
+  printf 'invalid month: %s\n' "$month" >&2
+  exit 2
+fi
+
+load_config "$config_path"
+rotate_month "$month" "$dry_run"
